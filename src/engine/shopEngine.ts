@@ -127,6 +127,7 @@ export function createShopState(
     upgradeCostMk2: UPGRADE_COST_MK2,
     upgradeCostMk3: UPGRADE_COST_MK3,
     purgeCost: getPurgeCost(purgeCount),
+    adBoostUsed: false,
   };
 }
 
@@ -141,7 +142,8 @@ export interface ShopActionResult {
     | 'ALREADY_MAX_LEVEL'
     | 'MIN_DECK_SIZE'
     | 'RELIC_SLOTS_FULL'
-    | 'ALREADY_OWNED';
+    | 'ALREADY_OWNED'
+    | 'AD_BOOST_ALREADY_USED';
   card?: DeckCard;
   relicId?: RelicId;
 }
@@ -217,6 +219,31 @@ export function rerollShopOffers(
     state.shop.rerollCost += REROLL_STEP_COST;
   }
 
+  state.shop.offers = generateOffers(state.ante, rng, createOfferId);
+  state.shop.relicOffers = generateRelicOffers(state.relics, rng, createOfferId);
+  return { ok: true };
+}
+
+export const SPONSORED_SHOP_CREDIT_BONUS = 3;
+
+/**
+ * Rewarded Ad Shop Boost (once per Shop visit):
+ * Grants +3 Credits and rerolls all shop stock without escalating rerollCost.
+ */
+export function applySponsoredBoost(
+  state: RunState,
+  rng: SeededRng,
+  createOfferId: () => string
+): ShopActionResult {
+  if (state.phase !== 'SHOP' || !state.shop) {
+    return { ok: false, reason: 'NOT_IN_SHOP' };
+  }
+  if (state.shop.adBoostUsed) {
+    return { ok: false, reason: 'AD_BOOST_ALREADY_USED' };
+  }
+
+  state.shop.adBoostUsed = true;
+  state.credits += SPONSORED_SHOP_CREDIT_BONUS;
   state.shop.offers = generateOffers(state.ante, rng, createOfferId);
   state.shop.relicOffers = generateRelicOffers(state.relics, rng, createOfferId);
   return { ok: true };

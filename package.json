@@ -1,11 +1,19 @@
 {
   "name": "neon-entropy-overclock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:itch": "node scripts/buildTarget.mjs itch",
+    "build:crazygames": "node scripts/buildTarget.mjs crazygames",
+    "build:poki": "node scripts/buildTarget.mjs poki",
+    "build:all": "node scripts/buildTarget.mjs all",
+    "package:itch": "node scripts/packageRelease.mjs itch",
+    "package:crazygames": "node scripts/packageRelease.mjs crazygames",
+    "package:poki": "node scripts/packageRelease.mjs poki",
+    "marketing": "vite --open /scripts/marketing-kit.html",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/runSmoke.mjs"

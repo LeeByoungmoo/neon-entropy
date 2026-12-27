@@ -1,3 +1,4 @@
+import { PORTAL_LINKS } from '../config/links';
 import { BOSS_DEFS, OMEGA_SHIELD_TRIGGERS } from '../data/bosses';
 import {
   CHIP_DEFS,
@@ -22,6 +23,7 @@ import {
   SavedMeta,
   SimulationResult,
 } from '../engine/types';
+import { portalAdapter } from '../platform/portalAdapter';
 
 export interface HudCallbacks {
   onSelectHand: (handId: string | null) => void;
@@ -42,6 +44,7 @@ export interface HudCallbacks {
   onOpenDeckViewer: () => void;
   onDownloadSharePng: () => void;
   onCopyShareText: () => void;
+  onRewardedRevive: () => void;
   onInspectChip: (info: InspectorPayload | null) => void;
   onStartDrag: (card: HandCard, event: PointerEvent) => void;
 }
@@ -113,6 +116,8 @@ export class HudController {
   private shopOverlayEl!: HTMLElement;
   private deckOverlayEl!: HTMLElement;
   private titleOverlayEl!: HTMLElement;
+  private adShieldEl!: HTMLElement;
+  private testAdsPillEl!: HTMLElement;
 
   private toastTimer: number | null = null;
   private currentInspector: InspectorPayload | null = null;
@@ -152,6 +157,7 @@ export class HudController {
             <span class="ne-meta-pill ne-credits-pill" id="ne-credits-pill">0¢</span>
             <span class="ne-meta-pill" id="ne-best-pill">BEST 0</span>
             <span class="ne-meta-pill ne-seed-pill" id="ne-seed-pill">SEED #0</span>
+            <span class="ne-meta-pill ne-test-ads-pill hidden" id="ne-test-ads-pill">TEST ADS</span>
           </div>
 
           <div class="ne-top-actions">
@@ -250,6 +256,7 @@ export class HudController {
         <div class="ne-overlay hidden" id="ne-shop-overlay"></div>
         <div class="ne-overlay hidden" id="ne-deck-overlay"></div>
         <div class="ne-overlay hidden" id="ne-title-overlay"></div>
+        <div class="ne-ad-shield hidden" id="ne-ad-shield"></div>
       </div>
     `;
 
@@ -288,6 +295,8 @@ export class HudController {
     this.shopOverlayEl = this.q('#ne-shop-overlay');
     this.deckOverlayEl = this.q('#ne-deck-overlay');
     this.titleOverlayEl = this.q('#ne-title-overlay');
+    this.adShieldEl = this.q('#ne-ad-shield');
+    this.testAdsPillEl = this.q('#ne-test-ads-pill');
   }
 
   private q<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -317,6 +326,18 @@ export class HudController {
       this.toastEl.classList.add('hidden');
       this.toastTimer = null;
     }, 2500);
+  }
+
+  public setAdShieldVisible(visible: boolean, lang: Lang): void {
+    if (!visible) {
+      this.adShieldEl.classList.add('hidden');
+      this.adShieldEl.innerHTML = '';
+      return;
+    }
+    this.adShieldEl.classList.remove('hidden');
+    this.adShieldEl.innerHTML = `
+      <div class="ne-ad-shield-badge">${getDict(lang).adBreakBanner}</div>
+    `;
   }
 
   public setInspector(payload: InspectorPayload | null, lang: Lang): void {
@@ -418,6 +439,13 @@ export class HudController {
         ? `★ ${dict.dailyBadge} ${state.dailyDateKey}`
         : `${dict.seedLabel} #${(state.seed % 100000).toString().padStart(5, '0')}`;
     this.seedEl.classList.toggle('is-daily', state.runMode === 'DAILY');
+
+    if (portalAdapter.isTestAdMode) {
+      this.testAdsPillEl.classList.remove('hidden');
+      this.testAdsPillEl.textContent = `▶ ${dict.testAdsPill}`;
+    } else {
+      this.testAdsPillEl.classList.add('hidden');
+    }
 
     this.shareBtn.textContent = `⇪ ${dict.shareBtn}`;
     this.crtBtn.textContent = meta.crtEnabled ? dict.crtOn : dict.crtLite;
@@ -927,6 +955,16 @@ export class HudController {
         : '';
 
     const showShareRow = state.phase === 'RUN_VICTORY' || state.phase === 'GAME_OVER';
+    const canOfferRevive =
+      state.phase === 'GAME_OVER' &&
+      portalAdapter.supportsAds &&
+      !state.reviveUsedInRun;
+    const supportLinkHtml =
+      state.phase === 'RUN_VICTORY' &&
+      portalAdapter.allowExternalLinks &&
+      PORTAL_LINKS.supportUrl
+        ? `<a class="ne-btn-support" href="${PORTAL_LINKS.supportUrl}" target="_blank" rel="noopener noreferrer">${dict.supportDevBtn}</a>`
+        : '';
 
     this.overlayEl.classList.remove('hidden');
     this.overlayEl.innerHTML = `
@@ -973,8 +1011,14 @@ export class HudController {
                 ? `<button type="button" class="ne-btn-primary" id="ne-modal-proceed">${
                     hasBossRelic ? dict.claimBossRelicBtn : dict.continueEndlessBtn
                   }</button>
-                   <button type="button" class="ne-btn-secondary" id="ne-modal-retry">${dict.newRunBtn}</button>`
-                : `<button type="button" class="ne-btn-danger" id="ne-modal-retry">${dict.retryBtn}</button>`
+                   <button type="button" class="ne-btn-secondary" id="ne-modal-retry">${dict.newRunBtn}</button>
+                   ${supportLinkHtml}`
+                : `${
+                    canOfferRevive
+                      ? `<button type="button" class="ne-btn-ad-revive" id="ne-modal-revive">▶ ${dict.watchAdReviveBtn}</button>`
+                      : ''
+                  }
+                   <button type="button" class="ne-btn-danger" id="ne-modal-retry">${dict.retryBtn}</button>`
           }
         </div>
       </div>
@@ -983,6 +1027,9 @@ export class HudController {
     this.overlayEl
       .querySelector<HTMLButtonElement>('#ne-modal-proceed')
       ?.addEventListener('click', () => this.cb.onProceedAfterClear());
+    this.overlayEl
+      .querySelector<HTMLButtonElement>('#ne-modal-revive')
+      ?.addEventListener('click', () => this.cb.onRewardedRevive());
     this.overlayEl
       .querySelector<HTMLButtonElement>('#ne-modal-retry')
       ?.addEventListener('click', () => this.cb.onNewStandardRun());
@@ -1046,6 +1093,11 @@ export class HudController {
           <button type="button" class="ne-btn-ghost" id="ne-title-crt">${
             meta.crtEnabled ? dict.crtOn : dict.crtLite
           }</button>
+          ${
+            portalAdapter.allowExternalLinks && PORTAL_LINKS.supportUrl
+              ? `<a class="ne-btn-support ne-btn-support-sm" href="${PORTAL_LINKS.supportUrl}" target="_blank" rel="noopener noreferrer">${dict.supportDevBtn}</a>`
+              : ''
+          }
         </div>
       </div>
     `;

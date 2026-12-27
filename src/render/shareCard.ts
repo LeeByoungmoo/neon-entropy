@@ -25,7 +25,11 @@ function drawRoundRect(
  * Generates a crisp 1200x630 Cyber-Noir PNG Share Card as a data URL
  * for Reddit (r/WebGames), X, Discord, and Shorts virality.
  */
-export function generateShareCardDataUrl(state: RunState, lang: Lang): string {
+export function generateShareCardDataUrl(
+  state: RunState,
+  lang: Lang,
+  allowExternalLinks = true
+): string {
   const W = 1200;
   const H = 630;
   const canvas = document.createElement('canvas');
@@ -305,16 +309,28 @@ export function generateShareCardDataUrl(state: RunState, lang: Lang): string {
   }
   ctx.restore();
 
-  // 6. Footer Viral Call-To-Action
+  // 6. Footer Call-To-Action (strictly strips external references on portal builds)
+  const allowExternal =
+    typeof __NE_ALLOW_EXTERNAL_LINKS__ !== 'undefined'
+      ? __NE_ALLOW_EXTERNAL_LINKS__ && allowExternalLinks
+      : allowExternalLinks;
+  const footerText = allowExternal
+    ? 'PLAY FREE ON GITHUB PAGES  ·  #NeonEntropy  ·  v1.1'
+    : 'NEON ENTROPY: OVERCLOCK  ·  #NeonEntropy  ·  v1.1';
+
   ctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
   ctx.font = '700 16px "JetBrains Mono", monospace';
-  ctx.fillText('PLAY FREE ON GITHUB PAGES  ·  #NeonEntropy  ·  v1.0', 58, H - 52);
+  ctx.fillText(footerText, 58, H - 52);
 
   return canvas.toDataURL('image/png');
 }
 
-export function downloadShareCardPng(state: RunState, lang: Lang): boolean {
-  const url = generateShareCardDataUrl(state, lang);
+export function downloadShareCardPng(
+  state: RunState,
+  lang: Lang,
+  allowExternalLinks = true
+): boolean {
+  const url = generateShareCardDataUrl(state, lang, allowExternalLinks);
   if (!url) return false;
   const link = document.createElement('a');
   const tag =

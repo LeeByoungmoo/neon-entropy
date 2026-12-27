@@ -7,7 +7,7 @@ import { GameStateEngine } from './engine/gameState';
 import { getChipAt, isCore } from './engine/gridEngine';
 import { formatLocalDateKey } from './engine/rng';
 import { HandCard, RelicId, RunState, SavedMeta } from './engine/types';
-import { portalAdapter } from './platform/portalAdapter';
+import { AdLifecycleCallbacks, portalAdapter } from './platform/portalAdapter';
 import { CanvasRenderer, GridHoverState } from './render/canvasRenderer';
 import { buildShareSummaryText, downloadShareCardPng } from './render/shareCard';
 import { HudController, InspectorPayload } from './ui/hudController';
@@ -17,6 +17,9 @@ const META_STORAGE_KEY_V3 = 'neon_entropy_overclock_meta_v3';
 const RUN_STORAGE_KEY_V3 = 'neon_entropy_overclock_run_v3';
 const META_STORAGE_KEY_V2 = 'neon_entropy_overclock_meta_v2';
 const RUN_STORAGE_KEY_V2 = 'neon_entropy_overclock_run_v2';
+
+const INTERSTITIAL_COOLDOWN_MS = 90_000;
+const HAPPYTIME_OUTPUT_THRESHOLD = 100_000;
 
 function loadMeta(): SavedMeta {
   const fallback: SavedMeta = {
@@ -105,6 +108,11 @@ class NeonEntropyApp {
   private hasActiveSavedRun = false;
   private todayKey = formatLocalDateKey(new Date());
 
+  // Ad safety lock & interstitial pacing cooldowns
+  private adBusy = false;
+  private lastRewardedAdAt = 0;
+  private lastInterstitialAt = 0;
+
   private activeHoverCell: GridHoverState | null = null;
   private touchPreviewCell: GridHoverState | null = null;
   private lastPointerType: string = 'mouse';
@@ -118,7 +126,6 @@ class NeonEntropyApp {
   } | null = null;
 
   constructor(root: HTMLElement) {
-    void portalAdapter.init();
     this.meta = loadMeta();
     this.engine = new GameStateEngine();
 
@@ -145,7 +152,7 @@ class NeonEntropyApp {
       onToggleCrt: () => this.handleToggleCrt(),
       onOpenMenu: () => this.handleOpenMenu(),
       onContinueRun: () => this.handleContinueRun(),
-      onNewStandardRun: () => this.handleNewStandardRun(),
+      onNewStandardRun: () => void this.handleNewStandardRun(),
       onStartDailyRun: () => this.handleStartDailyRun(),
       onProceedAfterClear: () => this.handleProceedAfterClear(),
       onPickBossRelic: (rid) => this.handlePickBossRelic(rid),
@@ -154,6 +161,7 @@ class NeonEntropyApp {
       onOpenDeckViewer: () => this.handleToggleDeckViewer(true),
       onDownloadSharePng: () => this.handleDownloadSharePng(),
       onCopyShareText: () => this.handleCopyShareText(),
+      onRewardedRevive: () => void this.handleRewardedRevive(),
       onInspectChip: (info) => this.hud.setInspector(info, this.meta.lang),
       onStartDrag: (card, e) => this.beginHandPointer(card, e),
     });
@@ -165,9 +173,10 @@ class NeonEntropyApp {
         onBuyOffer: (offerId) => this.handleBuyOffer(offerId),
         onBuyRelic: (offerId) => this.handleBuyRelic(offerId),
         onReroll: () => this.handleRerollShop(),
+        onSponsoredBoost: () => void this.handleRewardedShopBoost(),
         onUpgradeChip: (deckId) => this.handleUpgradeChip(deckId),
         onPurgeChip: (deckId) => this.handlePurgeChip(deckId),
-        onNextSector: () => this.handleNextSector(),
+        onNextSector: () => void this.handleNextSector(),
         onOpenDeckViewer: () => this.handleToggleDeckViewer(true),
         onCloseDeckViewer: () => this.handleToggleDeckViewer(false),
       }
@@ -183,6 +192,128 @@ class NeonEntropyApp {
     this.bindCanvasAndGlobalEvents();
     this.syncAllUi();
     this.renderer.start();
+    void this.initPortalLifecycle();
+  }
+
+  private async initPortalLifecycle(): Promise<void> {
+    await portalAdapter.init();
+    portalAdapter.onLoadingStart();
+    portalAdapter.onLoadingFinished();
+  }
+
+  private cancelActiveDrag(): void {
+    if (this.dragSession) {
+      this.dragSession.ghostEl?.remove();
+      this.dragSession = null;
+      this.renderer.setDragCard(null);
+      this.setHoverAndPreview(null);
+    }
+  }
+
+  private buildAdCallbacks(): AdLifecycleCallbacks {
+    return {
+      onAdStart: () => {
+        this.cancelActiveDrag();
+        this.audio.setForceMuted('ad', true);
+        this.renderer.setPaused(true);
+        portalAdapter.onGameplayStop();
+        this.hud.setAdShieldVisible(true, this.meta.lang);
+      },
+      onAdEnd: () => {
+        this.audio.setForceMuted('ad', false);
+        this.renderer.setPaused(false);
+        this.hud.setAdShieldVisible(false, this.meta.lang);
+      },
+      onAdError: () => {
+        this.audio.setForceMuted('ad', false);
+        this.renderer.setPaused(false);
+        this.hud.setAdShieldVisible(false, this.meta.lang);
+      },
+    };
+  }
+
+  /**
+   * Fires a natural midgame / commercial break ONLY when:
+   * - Portal supports ads & no ad is currently running
+   * - At least 90s has passed since the last Rewarded Ad OR Interstitial
+   */
+  private async maybeTriggerInterstitial(): Promise<void> {
+    if (!portalAdapter.supportsAds || this.adBusy) return;
+    const now = Date.now();
+    if (now - this.lastRewardedAdAt < INTERSTITIAL_COOLDOWN_MS) return;
+    if (now - this.lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return;
+
+    this.adBusy = true;
+    const callbacks = this.buildAdCallbacks();
+    try {
+      await portalAdapter.requestInterstitial(callbacks);
+      this.lastInterstitialAt = Date.now();
+    } finally {
+      callbacks.onAdEnd();
+      this.adBusy = false;
+    }
+  }
+
+  private async handleRewardedRevive(): Promise<void> {
+    if (this.adBusy || !portalAdapter.supportsAds) return;
+    if (!this.engine.canUseEmergencyRevive()) return;
+
+    this.adBusy = true;
+    const callbacks = this.buildAdCallbacks();
+    let rewarded = false;
+    try {
+      rewarded = await portalAdapter.requestRewardedAd('revive', callbacks);
+    } finally {
+      callbacks.onAdEnd();
+      this.adBusy = false;
+    }
+
+    const dict = getDict(this.meta.lang);
+    if (rewarded && this.engine.grantEmergencyRevive()) {
+      this.lastRewardedAdAt = Date.now();
+      this.audio.playRevive();
+      this.renderer.triggerReviveJuice();
+      portalAdapter.onGameplayStart();
+      this.persistRun();
+      this.syncAllUi();
+      this.hud.showToast(dict.reviveSuccessToast, 'gold');
+    } else {
+      this.audio.playError();
+      this.hud.showToast(dict.adSkippedToast, 'warn');
+      this.syncAllUi();
+    }
+  }
+
+  private async handleRewardedShopBoost(): Promise<void> {
+    if (this.adBusy || !portalAdapter.supportsAds) return;
+    if (!this.engine.canUseSponsoredShopBoost()) return;
+
+    this.adBusy = true;
+    const callbacks = this.buildAdCallbacks();
+    let rewarded = false;
+    try {
+      rewarded = await portalAdapter.requestRewardedAd('shop_boost', callbacks);
+    } finally {
+      callbacks.onAdEnd();
+      this.adBusy = false;
+    }
+
+    const dict = getDict(this.meta.lang);
+    if (rewarded) {
+      const res = this.engine.applySponsoredShopBoost();
+      if (res.ok) {
+        this.lastRewardedAdAt = Date.now();
+        this.audio.playUpgrade();
+        this.shopModal.flashFeedback(dict.shopBoostSuccessToast, 'ok');
+        this.persistRun();
+        this.syncAllUi();
+        return;
+      }
+    }
+
+    this.audio.playError();
+    this.shopModal.flashFeedback(dict.adSkippedToast, 'warn');
+    this.syncAllUi();
   }
 
   private applyCrtSetting(): void {
@@ -219,7 +350,7 @@ class NeonEntropyApp {
 
   private refreshTrajectoryPreview(): void {
     const state = this.engine.getState();
-    if (state.phase !== 'PLANNING' || this.titleVisible) {
+    if (state.phase !== 'PLANNING' || this.titleVisible || this.adBusy) {
       this.renderer.setTrajectoryPreview(null);
       this.hud.updateTrajectoryBadge(null, state, this.meta.lang);
       return;
@@ -243,6 +374,7 @@ class NeonEntropyApp {
   }
 
   private handleOpenMenu(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     portalAdapter.onGameplayStop();
     this.titleVisible = true;
@@ -250,14 +382,29 @@ class NeonEntropyApp {
   }
 
   private handleContinueRun(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.titleVisible = false;
-    portalAdapter.onGameplayStart();
+    if (this.engine.getState().phase === 'PLANNING') {
+      portalAdapter.onGameplayStart();
+    }
     this.syncAllUi();
   }
 
-  private handleNewStandardRun(): void {
+  private async handleNewStandardRun(): Promise<void> {
+    if (this.adBusy) return;
+    const prevPhase = this.engine.getState().phase;
+    const fromEndModal =
+      !this.titleVisible &&
+      (prevPhase === 'GAME_OVER' || prevPhase === 'RUN_VICTORY');
+
     this.audio.playUiClick();
+
+    // Natural interstitial transition #1: Retry / New Run from Defeat or Victory
+    if (fromEndModal) {
+      await this.maybeTriggerInterstitial();
+    }
+
     this.renderer.clearEffects();
     this.shopModal.resetSubView();
     this.shopModal.setDeckViewerOpen(false);
@@ -273,6 +420,7 @@ class NeonEntropyApp {
   }
 
   private handleStartDailyRun(): void {
+    if (this.adBusy) return;
     this.audio.playRelicUnlock();
     this.renderer.clearEffects();
     this.shopModal.resetSubView();
@@ -290,6 +438,7 @@ class NeonEntropyApp {
   }
 
   private handleAcceptContract(): void {
+    if (this.adBusy) return;
     if (!this.engine.acceptContract()) return;
     this.audio.playContractAccept();
     this.renderer.triggerChromaticFlash(0.6);
@@ -298,6 +447,7 @@ class NeonEntropyApp {
   }
 
   private handleDismissContract(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.engine.dismissContract();
     this.persistRun();
@@ -305,6 +455,7 @@ class NeonEntropyApp {
   }
 
   private handleSelectHand(handId: string | null): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     const state = this.engine.getState();
     const nextId = state.selectedHandId === handId ? null : handId;
@@ -335,6 +486,7 @@ class NeonEntropyApp {
   }
 
   private handleRotateHand(handId?: string): void {
+    if (this.adBusy) return;
     const rotated = this.engine.rotateHandCard(handId);
     if (!rotated) return;
     this.audio.playRotate();
@@ -356,6 +508,7 @@ class NeonEntropyApp {
   }
 
   private attemptPlacement(handId: string, x: number, y: number): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.placeHandCardAt(handId, x, y);
     this.touchPreviewCell = null;
@@ -384,6 +537,7 @@ class NeonEntropyApp {
   }
 
   private handleUndo(): void {
+    if (this.adBusy) return;
     const removed = this.engine.undoLastPlacement();
     if (!removed) return;
     this.touchPreviewCell = null;
@@ -393,6 +547,7 @@ class NeonEntropyApp {
   }
 
   private handleExecute(): void {
+    if (this.adBusy) return;
     const stateBefore = this.engine.getState();
     if (stateBefore.phase !== 'PLANNING') return;
 
@@ -441,22 +596,28 @@ class NeonEntropyApp {
         this.updateMetaRecords(postState);
         this.persistRun();
 
+        const hugeOutput = sim.totalOutput > HAPPYTIME_OUTPUT_THRESHOLD;
+
         if (postState.phase === 'RUN_VICTORY') {
           this.audio.playVictoryFanfare();
           this.renderer.triggerChromaticFlash(1.3);
           this.renderer.addShake(15);
           portalAdapter.onHappyTime();
+          portalAdapter.onGameplayStop();
         } else if (postState.phase === 'SECTOR_CLEARED') {
           this.audio.playQuotaClear();
-          if (postState.nodeType === 'ELITE') {
+          if (postState.nodeType === 'ELITE' || hugeOutput) {
             this.renderer.triggerChromaticFlash(1.1);
             portalAdapter.onHappyTime();
           }
+          portalAdapter.onGameplayStop();
           this.renderer.addShake(12);
         } else if (postState.phase === 'GAME_OVER') {
           this.audio.playDefeat();
           this.renderer.addShake(14);
           portalAdapter.onGameplayStop();
+        } else if (hugeOutput) {
+          portalAdapter.onHappyTime();
         }
         this.syncAllUi();
       }
@@ -494,14 +655,17 @@ class NeonEntropyApp {
   }
 
   private handleProceedAfterClear(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.shopModal.resetSubView();
     this.engine.proceedAfterSectorClear();
+    portalAdapter.onGameplayStop();
     this.persistRun();
     this.syncAllUi();
   }
 
   private handlePickBossRelic(relicId: RelicId | null): void {
+    if (this.adBusy) return;
     if (relicId) {
       this.audio.playRelicUnlock();
     } else {
@@ -514,6 +678,7 @@ class NeonEntropyApp {
   }
 
   private handleBuyOffer(offerId: string): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.buyShopItem(offerId);
     if (res.ok && res.card) {
@@ -531,6 +696,7 @@ class NeonEntropyApp {
   }
 
   private handleBuyRelic(offerId: string): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.buyShopRelic(offerId);
     if (res.ok && res.relicId) {
@@ -553,6 +719,7 @@ class NeonEntropyApp {
   }
 
   private handleRerollShop(): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.rerollShop();
     if (res.ok) {
@@ -566,6 +733,7 @@ class NeonEntropyApp {
   }
 
   private handleUpgradeChip(deckId: string): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.upgradeDeckChip(deckId);
     if (res.ok && res.card) {
@@ -583,6 +751,7 @@ class NeonEntropyApp {
   }
 
   private handlePurgeChip(deckId: string): void {
+    if (this.adBusy) return;
     const dict = getDict(this.meta.lang);
     const res = this.engine.purgeDeckChip(deckId);
     if (res.ok && res.card) {
@@ -604,7 +773,15 @@ class NeonEntropyApp {
     this.syncAllUi();
   }
 
-  private handleNextSector(): void {
+  private async handleNextSector(): Promise<void> {
+    if (this.adBusy) return;
+    const wasBossClear = this.engine.getState().nodeType === 'ELITE';
+
+    // Natural interstitial transition #2: Exiting Shop after clearing an Ante Boss (Node C)
+    if (wasBossClear) {
+      await this.maybeTriggerInterstitial();
+    }
+
     this.renderer.clearEffects();
     this.shopModal.resetSubView();
     this.shopModal.setDeckViewerOpen(false);
@@ -617,19 +794,26 @@ class NeonEntropyApp {
       this.audio.playUiClick();
     }
     this.hud.setInspector(null, this.meta.lang);
+    portalAdapter.onGameplayStart();
     this.persistRun();
     this.syncAllUi();
   }
 
   private handleDownloadSharePng(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
-    const ok = downloadShareCardPng(this.engine.getState(), this.meta.lang);
+    const ok = downloadShareCardPng(
+      this.engine.getState(),
+      this.meta.lang,
+      portalAdapter.allowExternalLinks
+    );
     if (ok) {
       this.hud.showToast(getDict(this.meta.lang).pngSavedToast, 'gold');
     }
   }
 
   private handleCopyShareText(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     const summary = buildShareSummaryText(this.engine.getState(), this.meta.lang);
     if (navigator.clipboard?.writeText) {
@@ -642,12 +826,14 @@ class NeonEntropyApp {
   }
 
   private handleToggleDeckViewer(open: boolean): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.shopModal.setDeckViewerOpen(open);
     this.shopModal.render(this.engine.getState(), this.meta.lang);
   }
 
   private handleToggleLang(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.meta.lang = this.meta.lang === 'en' ? 'ko' : 'en';
     saveMeta(this.meta);
@@ -655,6 +841,7 @@ class NeonEntropyApp {
   }
 
   private handleToggleMute(): void {
+    if (this.adBusy) return;
     this.meta.muted = !this.meta.muted;
     this.audio.muted = this.meta.muted;
     saveMeta(this.meta);
@@ -663,6 +850,7 @@ class NeonEntropyApp {
   }
 
   private handleToggleCrt(): void {
+    if (this.adBusy) return;
     this.audio.playUiClick();
     this.meta.crtEnabled = !this.meta.crtEnabled;
     saveMeta(this.meta);
@@ -671,6 +859,7 @@ class NeonEntropyApp {
   }
 
   private beginHandPointer(card: HandCard, event: PointerEvent): void {
+    if (this.adBusy) return;
     this.audio.unlock();
     this.lastPointerType = event.pointerType;
     this.dragSession = {
@@ -728,12 +917,18 @@ class NeonEntropyApp {
   private bindCanvasAndGlobalEvents(): void {
     const canvas = this.hud.getCanvas();
 
+    // Required by CrazyGames & Poki QA: auto-mute whenever browser tab is hidden
+    document.addEventListener('visibilitychange', () => {
+      this.audio.setForceMuted('visibility', document.hidden);
+    });
+
     canvas.addEventListener('pointerdown', (e) => {
+      if (this.adBusy) return;
       this.lastPointerType = e.pointerType;
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      if (this.dragSession?.active) return;
+      if (this.adBusy || this.dragSession?.active) return;
       this.lastPointerType = e.pointerType;
       const cell = this.renderer.getCellFromClientPoint(e.clientX, e.clientY);
       this.setHoverAndPreview(cell);
@@ -752,6 +947,7 @@ class NeonEntropyApp {
     });
 
     canvas.addEventListener('click', (e) => {
+      if (this.adBusy) return;
       this.audio.unlock();
       const cell = this.renderer.getCellFromClientPoint(e.clientX, e.clientY);
       if (!cell) return;
@@ -780,14 +976,14 @@ class NeonEntropyApp {
 
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      if (this.engine.getState().phase === 'PLANNING') {
+      if (!this.adBusy && this.engine.getState().phase === 'PLANNING') {
         this.handleUndo();
       }
     });
 
     window.addEventListener('pointermove', (e) => {
       const ds = this.dragSession;
-      if (!ds) return;
+      if (!ds || this.adBusy) return;
 
       const dist = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY);
       if (!ds.active && dist > 8) {
@@ -809,6 +1005,12 @@ class NeonEntropyApp {
       if (!ds) return;
       this.dragSession = null;
 
+      if (this.adBusy) {
+        ds.ghostEl?.remove();
+        this.renderer.setDragCard(null);
+        return;
+      }
+
       if (ds.active) {
         ds.ghostEl?.remove();
         this.renderer.setDragCard(null);
@@ -825,15 +1027,14 @@ class NeonEntropyApp {
     });
 
     window.addEventListener('pointercancel', () => {
-      if (this.dragSession) {
-        this.dragSession.ghostEl?.remove();
-        this.dragSession = null;
-        this.renderer.setDragCard(null);
-        this.setHoverAndPreview(null);
-      }
+      this.cancelActiveDrag();
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.adBusy) {
+        e.preventDefault();
+        return;
+      }
       const key = e.key.toLowerCase();
       if (key === 'r') {
         if (this.dragSession?.active) {

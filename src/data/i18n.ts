@@ -95,6 +95,16 @@ export interface I18nDict {
   copySummaryBtn: string;
   copiedToast: string;
   pngSavedToast: string;
+  // Monetization & Ads (v1.1)
+  watchAdReviveBtn: string;
+  watchAdShopBoostBtn: string;
+  adBoostClaimed: string;
+  reviveSuccessToast: string;
+  adSkippedToast: string;
+  shopBoostSuccessToast: string;
+  supportDevBtn: string;
+  adBreakBanner: string;
+  testAdsPill: string;
   // Black Market Shop
   shopTitle: string;
   shopSub: string;
@@ -172,7 +182,7 @@ export const I18N: Record<Lang, I18nDict> = {
     bestRun: 'BEST',
     seedLabel: 'SEED',
     dailyBadge: 'DAILY',
-    titleTagline: 'Cyber-Noir Circuit Synergy Deckbuilder Roguelike · v1.0',
+    titleTagline: 'Cyber-Noir Circuit Synergy Deckbuilder Roguelike · v1.1',
     continueRunBtn: 'CONTINUE RUN',
     newStandardBtn: 'NEW STANDARD RUN',
     dailyChallengeBtn: 'DAILY CHALLENGE',
@@ -227,6 +237,15 @@ export const I18N: Record<Lang, I18nDict> = {
     copySummaryBtn: 'COPY TEXT SUMMARY',
     copiedToast: 'Run summary copied to clipboard!',
     pngSavedToast: '1200×630 Share Card PNG downloaded!',
+    watchAdReviveBtn: 'WATCH AD: EMERGENCY +1 CHARGE (1/RUN)',
+    watchAdShopBoostBtn: 'WATCH AD: +3¢ & FREE REROLL',
+    adBoostClaimed: 'SPONSORED BOOST CLAIMED',
+    reviveSuccessToast: 'OVERCLOCK REVIVE! +1 EMERGENCY CHARGE!',
+    adSkippedToast: 'Ad not completed — no reward granted.',
+    shopBoostSuccessToast: '+3¢ & Free Shop Reroll activated!',
+    supportDevBtn: '♥ SUPPORT DEV',
+    adBreakBanner: 'AD BREAK IN PROGRESS...',
+    testAdsPill: 'TEST ADS',
     shopTitle: 'BLACK MARKET TERMINAL',
     shopSub: 'Acquire chips & passive Relics, upgrade to MK-III, or purge weak modules.',
     shopStock: 'AVAILABLE CHIP STOCK',
@@ -316,7 +335,7 @@ export const I18N: Record<Lang, I18nDict> = {
     bestRun: '최고 기록',
     seedLabel: '시드',
     dailyBadge: '데일리',
-    titleTagline: '사이버-누아르 회로 시너지 덱빌더 로그라이크 · v1.0',
+    titleTagline: '사이버-누아르 회로 시너지 덱빌더 로그라이크 · v1.1',
     continueRunBtn: '이어하기',
     newStandardBtn: '새 스탠다드 런',
     dailyChallengeBtn: '데일리 챌린지',
@@ -371,6 +390,15 @@ export const I18N: Record<Lang, I18nDict> = {
     copySummaryBtn: '요약 텍스트 복사',
     copiedToast: '런 요약이 클립보드에 복사되었습니다!',
     pngSavedToast: '1200×630 PNG 공유 카드가 다운로드되었습니다!',
+    watchAdReviveBtn: '광고 보고 긴급 부활 (+1 차지 · 런당 1회)',
+    watchAdShopBoostBtn: '광고 보고 +3¢ & 무료 리롤',
+    adBoostClaimed: '스폰서 부스트 수령 완료',
+    reviveSuccessToast: '긴급 오버클럭 부활! +1 차지 복구!',
+    adSkippedToast: '광고가 완료되지 않아 보상이 지급되지 않았습니다.',
+    shopBoostSuccessToast: '+3¢ 및 무료 리롤이 적용되었습니다!',
+    supportDevBtn: '♥ 개발자 후원',
+    adBreakBanner: '광고 재생 중...',
+    testAdsPill: '테스트 광고',
     shopTitle: '암시장 터미널 (BLACK MARKET)',
     shopSub: '시너지 칩·패시브 유물 구매, MK-III 업그레이드, 칩 제거로 덱을 완성하세요.',
     shopStock: '입고된 칩 목록',

@@ -1,10 +1,10 @@
 # STATUS.md — NEON ENTROPY: OVERCLOCK
 
 ## 1. Completed Release & Date
-- **Release Version:** `v1.0.0` (Phase 3 — Global Launch Release, `03_PHASE3_SPEC.md`)
+- **Release Version:** `v1.1.0` (Phase 4 — Monetization, Multi-Portal SDKs & Release Packager, `04_MONETIZATION_SPEC.md`)
 - **Completion Date:** 2026-12-27
-- **Status:** **v1.0 LIVE ON GITHUB PAGES** (Deployed & HTTP 200 Verified)
-- **Live Game URL:** https://leebyoungmoo.github.io/neon-entropy/
+- **Status:** **v1.1.0 PORTAL & MONETIZATION READY** (All 4 targets built & audited, 3 release ZIPs packaged, 10/10 automated smoke suites passing)
+- **Live GitHub Pages URL (v1.0 live):** https://leebyoungmoo.github.io/neon-entropy/
 - **GitHub Repository:** https://github.com/LeeByoungmoo/neon-entropy
 
 ---
@@ -14,89 +14,105 @@
 NEON_ENTROPY/
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml              # GitHub Pages auto-deploy (actions/upload-pages-artifact + deploy-pages)
-├── .gitignore
-├── index.html                      # Entry HTML with Orbitron + JetBrains Mono fonts
-├── package.json                    # v1.0.0 — Vite 6 + TypeScript 5.7 strict scripts (dev, build, typecheck, smoke)
+│       └── deploy.yml              # GitHub Pages auto-deploy (standalone build)
+├── .gitignore                      # Ignores node_modules, dist, dist-ssr, release, *.gdoc
+├── index.html                      # Entry HTML (Vite injects CrazyGames v3 or Poki v2 SDK only on portal targets)
+├── package.json                    # v1.1.0 — multi-target scripts (build, build:itch, build:crazygames, build:poki, build:all, marketing, smoke)
 ├── package-lock.json
 ├── tsconfig.json                   # Strict TypeScript config (strict, noUnusedLocals, noUnusedParameters)
-├── vite.config.ts                  # Relative base path (base: './', outDir: 'dist')
+├── vite.config.ts                  # VITE_TARGET multi-build plugin (loadEnv, compile-time tree-shaking & portal SDK injection)
 ├── docs/
 │   ├── 00_MASTER_BIBLE.md
 │   ├── 01_PHASE1_SPEC.md
 │   ├── 01_PHASE1_STARTER_CODE.md
 │   ├── 02_PHASE2_SPEC.md
 │   ├── 03_PHASE3_SPEC.md
-│   └── STATUS.md                   # This launch readiness report
+│   ├── 04_MONETIZATION_SPEC.md
+│   └── STATUS.md                   # This v1.1.0 handoff report
 ├── scripts/
+│   ├── buildTarget.mjs             # Cross-platform VITE_TARGET build & release orchestrator
+│   ├── packageRelease.mjs          # Zero-dependency pure-Node RFC-1951 ZIP packager (POSIX paths, index.html at root)
+│   ├── marketing-kit.html          # One-click Cyber-Noir PNG Cover Art Generator (1280x720, 630x500, 512x512)
 │   ├── runSmoke.mjs                # Zero-extra-dependency esbuild smoke runner
-│   └── smokeTest.ts                # Full v1.0 automated suite (24 chips, 12 relics, 8 bosses, 6 contracts, daily seed, v3/v2 storage)
-├── dist/                           # Verified static production bundle (relative ./assets/ paths, <50 kB gzipped total)
+│   └── smokeTest.ts                # Full v1.1.0 automated suite (10/10 suites incl. Revive, Sponsored Boost & v3 persistence)
+├── dist/                           # Restored default `standalone` production bundle (zero portal SDK tags)
+├── release/                        # Git-ignored portal upload ZIP packages (~51 KB each!)
+│   ├── neon-entropy-itch.zip       # 51.72 KB (itch.io HTML5)
+│   ├── neon-entropy-crazygames.zip # 51.32 KB (CrazyGames SDK v3, zero external links)
+│   └── neon-entropy-poki.zip       # 51.09 KB (Poki SDK v2, zero external links)
 └── src/
-    ├── main.ts                     # App bootstrap, Title/Daily/Standard flow, CRT/Bloom toggle, localStorage v3 + v2 migration, Share actions
-    ├── vite-env.d.ts               # Vite client type declarations
+    ├── main.ts                     # App bootstrap, Ad Safety Lock, visibilitychange auto-mute, 90s interstitial cooldown, Rewarded Ad handlers
+    ├── vite-env.d.ts               # Vite client & compile-time target flag declarations
+    ├── config/
+    │   └── links.ts                # Compile-time gated support/funnel URLs (stripped completely on crazygames/poki)
     ├── audio/
-    │   └── synthAudio.ts           # Procedural Web Audio synth (combo pentatonic, shop SFX, Boss siren, Relic unlock, Contract accept, Victory fanfare)
+    │   └── synthAudio.ts           # Procedural Web Audio synth + force-mute lock (`ad` / `visibility`) preserving user mute + Revive SFX
     ├── data/
-    │   ├── chips.ts                # 24-chip roster + MK-I/II/III scaling math + EN/KO descriptions
-    │   ├── relics.ts               # 12 Passive Relics (`MAX_RELICS = 5`, RARE 8¢ / OVERCLOCK 13¢)
-    │   ├── bosses.ts               # 8 Boss Modifiers (`OMEGA_FIREWALL` final boss, initial locked coords, 20-hit shield)
-    │   ├── contracts.ts            # 6 Corrupted Contracts + outer ring coordinates
-    │   └── i18n.ts                 # Complete EN (default) / KO dictionary + exponential score formatter (`K / M / B / e12+`)
-    ├── engine/                     # 100% Pure TypeScript simulation layer (ZERO DOM / Canvas / localStorage imports)
-    │   ├── rng.ts                  # Deterministic Seeded Mulberry32 PRNG + FNV-1a Daily Seed (`getDailySeed(YYYY-MM-DD)`)
-    │   ├── types.ts                # Schema v3 interfaces (`RelicId`, `BossId`, `ContractId`, `RunMode`, `RunState`, `SavedMeta`)
-    │   ├── gridEngine.ts           # Pure 5x5 ray-pulse BFS simulator (24 chips + 12 relics + 8 bosses + 6 contracts + dynamic step caps)
-    │   ├── shopEngine.ts           # Black Market Shop (4 chips + 2-slot Relic Shelf, free reroll/upgrade tokens, Boss 1-of-3 Relic draft)
-    │   └── gameState.ts            # 8-Ante + Endless engine, Daily mode, Boss/Contract lifecycle, Undo tax ledger, v3/v2 import & export
+    │   ├── chips.ts                # 24-chip roster + MK-I/II/III scaling math
+    │   ├── relics.ts               # 12 Passive Relics (`MAX_RELICS = 5`)
+    │   ├── bosses.ts               # 8 Boss Modifiers (`OMEGA_FIREWALL` final boss)
+    │   ├── contracts.ts            # 6 Corrupted Contracts
+    │   └── i18n.ts                 # EN/KO v1.1 dictionary (Rewarded Ad CTAs, toasts, Support Dev, Test Ads pill)
+    ├── engine/                     # 100% Pure TypeScript simulation layer (ZERO DOM / Canvas / SDK / localStorage imports)
+    │   ├── rng.ts                  # Deterministic Seeded Mulberry32 PRNG + Daily Seed (`YYYY-MM-DD`)
+    │   ├── types.ts                # Schema v3 interfaces (`RunState.reviveUsedInRun`, `ShopState.adBoostUsed`)
+    │   ├── gridEngine.ts           # Pure 5x5 ray-pulse BFS simulator
+    │   ├── shopEngine.ts           # Black Market Shop + `applySponsoredBoost()` (+3¢ & free stock reroll)
+    │   └── gameState.ts            # 8-Ante + Endless engine + `grantEmergencyRevive()` & `applySponsoredShopBoost()`
     ├── platform/
-    │   └── portalAdapter.ts        # Zero-dependency Poki / CrazyGames SDK adapter interface + Standalone stub
+    │   └── portalAdapter.ts        # Compliant CrazyGames SDK v3, Poki SDK v2, Standalone/itch, and `?testAds=1` QA Simulator adapters
     ├── render/
     │   ├── particles.ts            # Spark bursts, neon shockwaves, dynamic floating score popups
-    │   ├── canvasRenderer.ts       # High-DPI 60fps 5x5 renderer, Live Preview, Locked hazard tiles, Core Throttle pips, Omega Shield, Chromatic Aberration, CRT/LITE bloom
-    │   └── shareCard.ts            # 1200x630 offscreen Canvas PNG Share Card generator + copyable emoji-grid text summary
+    │   ├── canvasRenderer.ts       # High-DPI 60fps 5x5 renderer + `setPaused(paused)` for Ad Lock + `triggerReviveJuice()`
+    │   └── shareCard.ts            # 1200x630 PNG Share Card (compile-time stripped GitHub footer on crazygames/poki) + emoji summary
     ├── styles/
-    │   └── main.css                # Cyber-Noir AAA indie styling, CRT scanline toggle, Title overlay, Relic Bar, Boss/Contract banners, responsive PC/mobile
+    │   └── main.css                # Cyber-Noir AAA indie styling + Rewarded Ad CTAs, Support link, Ad Shield & Test Ad overlay
     └── ui/
-        ├── hudController.ts        # Title/Mode Selector, Relic Bar, Boss/Omega Shield banner, Corrupted Contract strip, Boss Relic Draft, Victory/Defeat Share UI
-        └── shopModal.ts            # Black Market Terminal (4 chips, 2-slot Relic Shelf, FREE reroll/upgrade badges, Upgrade Bay, Purge Protocol) + Deck Viewer
+        ├── hudController.ts        # Title/HUD/Defeat Revive CTA, Ad Shield, Test Ads pill, conditional Support link
+        └── shopModal.ts            # Black Market Terminal + Sponsored Reroll Boost CTA (`+3¢ & FREE REROLL`)
 ```
 
 ---
 
-## 3. Phase 3 (v1.0) Implemented Highlights
-- **12 Passive Relics (`src/data/relics.ts`, `src/engine/gridEngine.ts`, `src/engine/gameState.ts`):**
-  - `TESLA_COIL`, `SUPERCONDUCTOR` (`200→260` cap & `+0.2` mult/step past 40), `GLASS_CANNON` (`x1.75` output & 2 charges), `QUANTUM_MIRROR` (doubles first active `OVERCLOCK` chip per execution), `CRYPTO_MINER` (`10¢` interest cap & `+1` mult per `10¢`), `REPAIR_NANITES` (`+1` durability on place), `OVERLOAD_CORE` (8-pulse double Core wave on final charge), `PRISM_ENGINE`, `VOID_BATTERY`, `GOLDEN_LOOP` (`+3¢` at 25+ triggers), `WARP_DRIVE`, `SINGULARITY_LENS` (`x2.0` output at `Mult ≥ 20`).
-  - Acquired via 2-slot Black Market Relic Shelf (`8¢ RARE` / `13¢ OVERCLOCK`), free 1-of-3 Boss Relic Draft (`BOSS_RELIC_PICK`) after clearing Elite Nodes, or `HIGH_STAKES` contract reward (up to `MAX_RELICS = 5`).
-- **8 Unique Boss Modifiers (`src/data/bosses.ts`):**
-  - Non-repeating regular Boss selection across Antes 1–7 (`FIREWALL_LOCK`, `BURNT_CIRCUIT`, `ENTROPY_TAX` with clean Undo refund ledger, `SIGNAL_DAMPENER` 90-step cap, `CORE_THROTTLE` alternating N/S & E/W axes, `STATIC_INTERFERENCE` 2-placement cap, `OVERHEAT_LIMIT` mult compression above `10x`).
-  - **Ante 8 Final Boss (`OMEGA_FIREWALL`):** Locks all 4 corners, scales quota `1.35×`, and deploys a `20`-hit golden Omega Shield that absorbs the first 20 triggers before scoring begins.
-- **6 Risk-Reward Corrupted Contracts (`src/data/contracts.ts`):**
-  - Optional pre-placement pact on Standard/Heavy Nodes (`DARK_DEAL`, `SPEED_HACK`, `FRAGILE_GRID`, `HIGH_STAKES`, `BLIND_PROTOCOL`, `OVERCLOCK_SURGE`) with instant rule enforcement, live HUD badge, and automatic payout/free-token grants on Sector clear.
-- **Daily Challenge Mode (`YYYY-MM-DD` Deterministic Seed):**
-  - FNV-1a 32-bit hash of local date (`getDailySeed`) guarantees every player worldwide receives the exact same deck order, contracts, boss sequence, and shop stock; tracks daily personal bests in `SavedMeta` v3.
-- **Viral 1200×630 PNG Share Card & Text Summary (`src/render/shareCard.ts`):**
-  - One-click `DOWNLOAD PNG CARD` renders a crisp Cyber-Noir 1200×630 snapshot containing mode/date, Ante/Sector, Peak & Total Score, 5×5 live grid schematic, Relic loadout badges, and run seed; `COPY TEXT SUMMARY` copies a compact emoji-grid snippet ready for X/Reddit/Discord.
-- **AAA Indie Polish, Storage v3 & Portal Readiness:**
-  - Title / Mode Selector overlay (`CONTINUE RUN` / `NEW STANDARD RUN` / `DAILY CHALLENGE`), `CRT` / `LITE` visual toggle, Chromatic Aberration flash on `10K / 100K / 1M` & Boss breakthroughs, exponential score formatting (`K / M / B / e12+`), Boss siren / Relic unlock / Contract accept / Victory fanfare synth SFX.
-  - `localStorage` v3 (`neon_entropy_overclock_meta_v3`, `neon_entropy_overclock_run_v3`) with automatic graceful migration from Phase 2 (`v2`) saves.
-  - `src/platform/portalAdapter.ts` exposes clean lifecycle hooks (`init`, `onGameplayStart`, `onGameplayStop`, `onHappyTime`, `requestRewardedAd`) with zero external SDK dependencies.
+## 3. v1.1.0 Implemented Highlights
+- **Multi-Target Build Pipeline (`vite.config.ts`, `scripts/buildTarget.mjs`):**
+  - `VITE_TARGET` (`standalone` | `itch` | `crazygames` | `poki`) compiles tailored bundles with zero code duplication:
+    - `standalone` (`npm run build`): GitHub Pages clean build, zero ad SDK tags, external links enabled.
+    - `itch` (`npm run build:itch`): Clean HTML5 build + `release/neon-entropy-itch.zip` + unobtrusive `[♥ SUPPORT DEV]` link.
+    - `crazygames` (`npm run build:crazygames`): Auto-injects `https://sdk.crazygames.com/crazygames-sdk-v3.js` in `<head>`, activates `CrazyGamesPortalAdapter`, strips ALL outbound links & GitHub mentions at compile time, packages `release/neon-entropy-crazygames.zip`.
+    - `poki` (`npm run build:poki`): Auto-injects `https://game-cdn.poki.com/scripts/v2/poki-sdk.js` in `<head>`, activates `PokiPortalAdapter`, strips ALL outbound links & GitHub mentions at compile time, packages `release/neon-entropy-poki.zip`.
+- **Portal QA Compliance & Ad Safety Lock (`portalAdapter.ts`, `synthAudio.ts`, `canvasRenderer.ts`, `main.ts`):**
+  - `CrazyGamesAdapter` awaits `SDK.init()`, checks `SDK.environment !== 'disabled'`, and wraps `SDK.game.*` + `SDK.ad.requestAd('midgame' | 'rewarded', ...)` gracefully.
+  - `PokiAdapter` wires `PokiSDK.init()`, `gameLoadingFinished()`, paired `gameplayStart()` / `gameplayStop()`, `commercialBreak()`, and `rewardedBreak()`.
+  - **Ad Safety Lock (`adBusy`):** Prevents overlapping ad calls, suspends Web Audio via `SynthAudio.setForceMuted('ad', true)` (preserving user mute setting), pauses the Canvas `requestAnimationFrame` loop, and covers the viewport with a full-screen input-blocking shield (`#ne-ad-shield`) + `keydown` block.
+  - **Tab Visibility Auto-Mute:** `document.addEventListener('visibilitychange', ...)` automatically suspends/resumes audio whenever the browser tab is hidden/shown.
+  - **Zero External Link Leaks on Portals:** Compile-time `__NE_ALLOW_EXTERNAL_LINKS__` flag tree-shakes `PORTAL_LINKS` and `"PLAY FREE ON GITHUB PAGES"` out of `crazygames` and `poki` JS bundles (audited `0` matches).
+- **High-Conversion Monetization & Local `?testAds=1` QA Simulator:**
+  - **Emergency Overclock Revive (`once per Run`):** On Defeat (`GAME_OVER`), offers `[▶ WATCH AD: EMERGENCY +1 CHARGE (1/RUN)]` → restores 1 Charge, preserves board/score, plays revive chord + shockwave.
+  - **Sponsored Shop Boost (`once per Shop visit`):** Inside Black Market Terminal, offers `[▶ WATCH AD: +3¢ & FREE REROLL]` → adds +3¢ and refreshes stock without escalating `rerollCost`.
+  - **Natural Interstitial Pacing:** Triggers ONLY when retrying from Defeat/Victory OR leaving Shop after clearing an Ante Boss (Node C), guarded by a strict **90-second cooldown** after any Rewarded Ad or prior Interstitial.
+  - **Local QA (`?testAds=1`):** Append `?testAds=1` to `npm run dev` or `standalone` URL (e.g. `http://localhost:5173/?testAds=1`) to preview both Rewarded Ad buttons, the simulated 3s ad modal (`COMPLETE` vs `SIMULATE SKIP/ERROR`), audio mute, and input lock locally.
+- **Zero-Dependency ZIP Packager & Marketing Cover Kit (`scripts/`):**
+  - `scripts/packageRelease.mjs` builds RFC-1951 ZIPs with POSIX `/` paths and `index.html` at exact root (safe for Linux portal unzip servers).
+  - `scripts/marketing-kit.html` (`npm run marketing`) generates ready-to-upload Cyber-Noir PNG covers: `cover-16x9.png` (`1280×720`), `itch-cover.png` (`630×500`), and `icon-square.png` (`512×512`).
 
 ---
 
 ## 4. Verification Results
-| Check | Command | Result | Details |
+| Check | Command / Audit | Result | Details |
 | :--- | :--- | :--- | :--- |
 | TypeScript Strict Check | `npx tsc --noEmit` | **PASS (0 errors)** | `strict: true`, `noUnusedLocals`, `noUnusedParameters` all clean |
-| Production Build | `npm run build` | **PASS (563ms)** | `dist/index.html` (0.92 kB), `index-CMK4HqOg.css` (28.93 kB / gzip 6.15 kB), `index-DONIOb4L.js` (150.69 kB / gzip 42.68 kB) |
-| Relative Asset Paths | `Select-String` on `dist/index.html` | **PASS** | Confirmed `./assets/index-DONIOb4L.js` and `./assets/index-CMK4HqOg.css` |
-| Engine Purity Check | `Select-String` on `src/engine/*.ts` | **PASS** | Zero DOM / Canvas / `localStorage` references inside `src/engine/` |
-| Phase 3 (v1.0) Smoke Suite | `npm run smoke` | **PASS (9/9)** | 24 chips, loop caps, MK scaling, 12 relics, 8 bosses, 6 contracts, Shop v3, Daily seed & v3/v2 storage |
+| Engine Purity Check | `Select-String` on `src/engine/*.ts` | **PASS (`PURITY_OK`)** | Zero DOM / Canvas / `localStorage` / `CrazyGames` / `PokiSDK` references |
+| itch.io Target + ZIP | `npm run build:itch` | **PASS (620ms)** | `release/neon-entropy-itch.zip` — **51.72 KB** (3 files, `index.html` at root) |
+| CrazyGames Target + Audit | `npm run build:crazygames` | **PASS (879ms)** | `crazygames-sdk-v3.js` injected (`True`), external leaks **`0`**, `release/neon-entropy-crazygames.zip` — **51.32 KB** |
+| Poki Target + Audit | `npm run build:poki` | **PASS (651ms)** | `poki-sdk.js` injected (`True`), external leaks **`0`**, `release/neon-entropy-poki.zip` — **51.09 KB** |
+| Standalone Default Restore | `npm run build` | **PASS (595ms)** | `dist/` restored to clean `standalone` (`0` portal SDK tags; CSS 31.74 kB, JS 162.17 kB / 45.74 kB gzip) |
+| v1.1.0 Smoke Suite | `npm run smoke` | **PASS (10/10)** | Full engine suite + Emergency Revive, Sponsored Shop Boost & v3 persistence |
 
 ### Smoke Test Exact Outputs (`npm run smoke`)
 ```text
 [PASS] Test 1 (Content Rosters & 24-Chip Trigger Smoke): 24 chips, 12 relics, 8 bosses, 6 contracts
-[PASS] Test 2 (Loop Cap Safety): Base=200 (0.44ms), Warp=200 (0.50ms), Super=260, Damp=90, Damp+Super=150
+[PASS] Test 2 (Loop Cap Safety): Base=200 (0.44ms), Warp=200 (0.45ms), Super=260, Damp=90, Damp+Super=150
 [PASS] Test 3 (MK-I/II/III Scaling & Gold Cap): MK-III out=388, GoldCap=3¢
 [PASS] Test 4 (All 12 Passive Relics Verified Deterministically): 12/12 OK
 [PASS] Test 5 (All 8 Boss Modifiers Verified Deterministically): 8/8 OK
@@ -104,23 +120,18 @@ NEON_ENTROPY/
 [PASS] Test 7 (Shop v3, Relic Shelf, Free Tokens & Boss Relic Draft): OK
 [PASS] Test 8 (Daily Challenge Determinism 2026-12-27 -> seed #1077569499): OK
 [PASS] Test 9 (localStorage v3 Round-Trip & v2->v3 Migration): OK
+[PASS] Test 10 (v1.1 Monetization: Emergency Revive, Sponsored Shop Boost & v3 Persist): OK
 
-ALL PHASE 3 (v1.0) SMOKE TESTS PASSED SUCCESSFULLY.
+ALL v1.1.0 SMOKE TESTS PASSED SUCCESSFULLY.
 ```
 
 ---
 
 ## 5. Known Edge Cases & Operational Notes
-1. **Google Drive Virtual FS (`H:\`) & `npm install`:** When adding future npm dependencies, install on local NTFS and mirror `node_modules` via single-threaded `robocopy /MIR /MT:1`. `npx tsc --noEmit`, `npm run build`, and `npm run smoke` execute natively and fast (`< 1s`) directly on `H:\`.
-2. **`QUANTUM_MIRROR` Precision Rule:** Only triggers on the first `OVERCLOCK` rarity chip that actually outputs score/mult (`deltaScore > 0 || deltaMultAdd > 0 || deltaMultFactor > 1`), preventing accidental consumption on a charging `QUANTUM_CAPACITOR` (1/3 or 2/3).
-3. **Zero External Runtime Dependencies:** Total gzipped production bundle is **~49.3 kB** (`HTML + CSS + JS`), with all graphics and sound procedurally generated via Canvas 2D and Web Audio API — instant cold boot on mobile and web portals.
-
----
-
-## 6. Launch & Deployment Status
-- **Status:** **v1.0 LIVE & VERIFIED**
-- **Live URL:** https://leebyoungmoo.github.io/neon-entropy/ (HTTP `200 OK` verified on HTML, JS `assets/index-DONIOb4L.js`, and CSS `assets/index-CMK4HqOg.css`)
-- **GitHub Repository:** https://github.com/LeeByoungmoo/neon-entropy (`main` branch, Public)
-- **GitHub Pages:** Enabled with `build_type: workflow` (`https_enforced: true`); initial deployment workflow (`#52075340267`) succeeded (`build` 14s + `deploy` 10s, `completed / success`) via `.github/workflows/deploy.yml`.
-- **itch.io Web Release:** Zip the contents of `dist/` directly and upload as an HTML5 embed (`index.html` uses relative paths cleanly).
-- **Poki / CrazyGames Submission:** Implement `PortalAdapter` in `src/platform/portalAdapter.ts` using the target portal's JS SDK; all lifecycle calls (`onGameplayStart`, `onGameplayStop`, `onHappyTime`) are already wired in `src/main.ts`.
+1. **Google Drive Virtual FS (`H:\`) & `npm install`:** No new npm dependencies were added in v1.1.0; all ZIP packaging, cover generation, and multi-target orchestration run on Node.js built-ins.
+2. **Portal Submission Checklist:**
+   - Upload `release/neon-entropy-itch.zip` directly to itch.io (embed viewport `1280×720` or fullscreen responsive).
+   - Upload `release/neon-entropy-crazygames.zip` to CrazyGames Developer Portal (SDK v3 pre-wired; zero outbound links).
+   - Upload `release/neon-entropy-poki.zip` to Poki for Developers (SDK v2 pre-wired; zero outbound links).
+   - Open `npm run marketing` (`scripts/marketing-kit.html`) to export all 3 Cyber-Noir PNG cover images (`cover-16x9.png`, `itch-cover.png`, `icon-square.png`).
+3. **GitHub Pages Sync:** Local `dist/` has been restored to `standalone`; push the v1.1.0 commit to `origin main` whenever ready to update the live GitHub Pages deployment.

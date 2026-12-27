@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEON ENTROPY: OVERCLOCK — Portal Marketing Asset Kit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Orbitron:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #07090f;
+        --panel: #0d1324;
+        --cyan: #00f0ff;
+        --magenta: #ff2a85;
+        --gold: #ffd000;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 20px 60px;
+        background: radial-gradient(circle at 20% 10%, rgba(0,240,255,0.08), transparent 45%),
+                    radial-gradient(circle at 80% 90%, rgba(255,42,133,0.1), transparent 45%),
+                    var(--bg);
+        color: var(--text);
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .wrap {
+        max-width: 1340px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 18px 22px;
+        border-radius: 16px;
+        background: var(--panel);
+        border: 1px solid rgba(0, 240, 255, 0.35);
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 1.35rem;
+        color: var(--cyan);
+      }
+      p.sub {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .btn {
+        padding: 11px 18px;
+        border-radius: 10px;
+        border: 1px solid var(--cyan);
+        background: linear-gradient(135deg, rgba(0,240,255,0.22), rgba(255,42,133,0.22));
+        color: #fff;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .btn:hover { transform: translateY(-1px); filter: brightness(1.15); }
+      .btn-gold {
+        border-color: var(--gold);
+        background: linear-gradient(135deg, #ffd000, #ff2a85);
+        color: #07090f;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .card-title {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.98rem;
+        color: var(--gold);
+      }
+      .card-meta {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      canvas {
+        max-width: 100%;
+        height: auto;
+        border-radius: 12px;
+        border: 1px solid rgba(0, 240, 255, 0.3);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      }
+      .row-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>⚡ NEON ENTROPY: OVERCLOCK — PORTAL MARKETING KIT</h1>
+          <p class="sub">
+            Exact Cyber-Noir palette &amp; 5×5 Quantum Grid covers for CrazyGames, Poki, and itch.io submission.
+          </p>
+        </div>
+        <button type="button" class="btn btn-gold" id="btn-download-all">
+          ⬇ DOWNLOAD ALL 3 PNG ASSETS
+        </button>
+      </header>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">cover-16x9.png — 1280 × 720</div>
+            <div class="card-meta">CrazyGames / Poki Landscape Thumbnail &amp; YouTube / Reddit Banner</div>
+          </div>
+          <button type="button" class="btn" data-dl="cv-16x9" data-name="cover-16x9.png">
+            ⬇ Download 1280×720 PNG
+          </button>
+        </div>
+        <canvas id="cv-16x9" width="1280" height="720"></canvas>
+      </section>
+
+      <div class="row-2">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">itch-cover.png — 630 × 500</div>
+              <div class="card-meta">itch.io Standard Store Cover</div>
+            </div>
+            <button type="button" class="btn" data-dl="cv-itch" data-name="itch-cover.png">
+              ⬇ Download 630×500 PNG
+            </button>
+          </div>
+          <canvas id="cv-itch" width="630" height="500"></canvas>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">icon-square.png — 512 × 512</div>
+              <div class="card-meta">Square Portal &amp; Store App Icon</div>
+            </div>
+            <button type="button" class="btn" data-dl="cv-icon" data-name="icon-square.png">
+              ⬇ Download 512×512 PNG
+            </button>
+          </div>
+          <canvas id="cv-icon" width="512" height="512"></canvas>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const CHIPS = [
+        { x: 2, y: 0, sym: '↱', color: '#00F0FF', mk: 2 },
+        { x: 4, y: 0, sym: '↱', color: '#00F0FF', mk: 1 },
+        { x: 2, y: 1, sym: '⚡', color: '#38BDF8', mk: 3 },
+        { x: 3, y: 1, sym: '✕', color: '#FF2A85', mk: 3 },
+        { x: 1, y: 2, sym: '△', color: '#C084FC', mk: 2 },
+        { x: 3, y: 2, sym: 'Ω', color: '#FFD000', mk: 3 },
+        { x: 4, y: 2, sym: '⇄', color: '#06B6D4', mk: 1 },
+        { x: 2, y: 3, sym: '×3', color: '#FF2A85', mk: 3 },
+        { x: 0, y: 4, sym: '◎', color: '#FFD000', mk: 2 },
+        { x: 2, y: 4, sym: '↰', color: '#00F0FF', mk: 2 },
+        { x: 4, y: 4, sym: '↰', color: '#A855F7', mk: 2 },
+      ];
+
+      const BEAMS = [
+        { fx: 2, fy: 2, tx: 2, ty: 1, color: '#00F0FF' },
+        { fx: 2, fy: 1, tx: 2, ty: 0, color: '#00F0FF' },
+        { fx: 2, fy: 0, tx: 4, ty: 0, color: '#38BDF8' },
+        { fx: 4, fy: 0, tx: 4, ty: 2, color: '#06B6D4' },
+        { fx: 2, fy: 2, tx: 3, ty: 2, color: '#FFD000' },
+        { fx: 3, fy: 2, tx: 3, ty: 1, color: '#FF2A85' },
+        { fx: 2, fy: 2, tx: 2, ty: 3, color: '#FF2A85' },
+        { fx: 2, fy: 3, tx: 2, ty: 4, color: '#FF2A85' },
+        { fx: 2, fy: 4, tx: 0, ty: 4, color: '#FFD000' },
+        { fx: 2, fy: 2, tx: 1, ty: 2, color: '#C084FC' },
+      ];
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawBackdrop(ctx, w, h) {
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#07090F');
+        bg.addColorStop(0.5, '#0B1328');
+        bg.addColorStop(1, '#16081F');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Background matrix grid
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)';
+        ctx.lineWidth = 1;
+        const step = Math.round(Math.min(w, h) / 14);
+        for (let x = 0; x <= w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        const g1 = ctx.createRadialGradient(w * 0.22, h * 0.25, 10, w * 0.22, h * 0.25, w * 0.45);
+        g1.addColorStop(0, 'rgba(0, 240, 255, 0.22)');
+        g1.addColorStop(1, 'rgba(0, 240, 255, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        const g2 = ctx.createRadialGradient(w * 0.78, h * 0.72, 10, w * 0.78, h * 0.72, w * 0.48);
+        g2.addColorStop(0, 'rgba(255, 42, 133, 0.24)');
+        g2.addColorStop(1, 'rgba(255, 42, 133, 0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      function drawQuantumGrid(ctx, bx, by, size, showPopups = true) {
+        const cell = size / 5;
+        const pad = Math.max(4, size * 0.025);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 9, 15, 0.94)';
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.lineWidth = Math.max(2, size * 0.006);
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.35)';
+        roundRect(ctx, bx - pad, by - pad, size + pad * 2, size + pad * 2, size * 0.05);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Cells
+        for (let y = 0; y < 5; y++) {
+          for (let x = 0; x < 5; x++) {
+            const tx = bx + x * cell + cell * 0.07;
+            const ty = by + y * cell + cell * 0.07;
+            const tw = cell * 0.86;
+            const isCore = x === 2 && y === 2;
+            const chip = CHIPS.find((c) => c.x === x && c.y === y);
+
+            ctx.save();
+            ctx.fillStyle = isCore
+              ? 'rgba(0, 240, 255, 0.2)'
+              : chip
+                ? 'rgba(13, 21, 40, 0.96)'
+                : 'rgba(15, 23, 42, 0.65)';
+            ctx.strokeStyle = isCore
+              ? '#00F0FF'
+              : chip
+                ? chip.mk === 3
+                  ? '#FFD000'
+                  : chip.color
+                : 'rgba(100, 116, 139, 0.35)';
+            ctx.lineWidth = isCore || chip ? Math.max(2, cell * 0.03) : 1;
+            if (isCore || chip) {
+              ctx.shadowBlur = isCore ? 20 : 12;
+              ctx.shadowColor = ctx.strokeStyle;
+            }
+            roundRect(ctx, tx, ty, tw, tw, cell * 0.15);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (isCore) {
+              ctx.fillStyle = '#00F0FF';
+              ctx.font = `900 ${Math.round(cell * 0.22)}px Orbitron, sans-serif`;
+              ctx.shadowBlur = 14;
+              ctx.shadowColor = '#00F0FF';
+              ctx.fillText('CORE', tx + tw / 2, ty + tw / 2);
+            } else if (chip) {
+              ctx.fillStyle = chip.color;
+              ctx.font = `900 ${Math.round(cell * 0.4)}px Orbitron, sans-serif`;
+              ctx.shadowBlur = 10;
+              ctx.shadowColor = chip.color;
+              ctx.fillText(chip.sym, tx + tw / 2, ty + tw / 2 - cell * 0.04);
+              if (chip.mk >= 2) {
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = chip.mk === 3 ? '#FFD000' : '#E0FCFF';
+                ctx.font = `800 ${Math.max(8, Math.round(cell * 0.13))}px "JetBrains Mono", monospace`;
+                ctx.fillText(chip.mk === 3 ? 'MK-III' : 'MK-II', tx + tw / 2, ty + tw - cell * 0.14);
+              }
+            }
+            ctx.restore();
+          }
+        }
+
+        // Laser Beams
+        for (const b of BEAMS) {
+          const x1 = bx + (b.fx + 0.5) * cell;
+          const y1 = by + (b.fy + 0.5) * cell;
+          const x2 = bx + (b.tx + 0.5) * cell;
+          const y2 = by + (b.ty + 0.5) * cell;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = Math.max(3, cell * 0.075);
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = b.color;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = Math.max(1.5, cell * 0.028);
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (showPopups) {
+          ctx.save();
+          ctx.font = `900 ${Math.round(cell * 0.34)}px Orbitron, sans-serif`;
+          ctx.fillStyle = '#FFD000';
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = '#FFD000';
+          ctx.textAlign = 'center';
+          ctx.fillText('×42.5 OVERCLOCK!', bx + size * 0.52, by - pad - cell * 0.15);
+          ctx.restore();
+        }
+      }
+
+      function renderLandscape16x9() {
+        const cv = document.getElementById('cv-16x9');
+        const ctx = cv.getContext('2d');
+        const W = 1280, H = 720;
+        drawBackdrop(ctx, W, H);
+
+        // Outer neon frame
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#00F0FF';
+        roundRect(ctx, 24, 24, W - 48, H - 48, 26);
+        ctx.stroke();
+        ctx.restore();
+
+        // Left Brand Lockup
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 208, 0, 0.14)';
+        ctx.strokeStyle = '#FFD000';
+        ctx.lineWidth = 2;
+        roundRect(ctx, 68, 92, 342, 42, 21);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFD000';
+        ctx.font = '800 18px "JetBrains Mono", monospace';
+        ctx.fillText('⚡ CIRCUIT SYNERGY ROGUELIKE', 92, 119);
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = '#00F0FF';
+        ctx.shadowBlur = 26;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.65)';
+        ctx.font = '900 84px Orbitron, sans-serif';
+        ctx.fillText('NEON', 64, 248);
+        ctx.fillText('ENTROPY', 64, 338);
+
+        ctx.fillStyle = '#FF2A85';
+        ctx.shadowColor = 'rgba(255, 42, 133, 0.7)';
+        ctx.font = '900 54px Orbitron, sans-serif';
+        ctx.fillText('OVERCLOCK', 68, 412);
+        ctx.restore();
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.fillText('PLACE CHIPS · CHAIN LASER PULSES', 68, 476);
+        ctx.fillText('BREAK THE QUOTA WITH EXPONENTIAL MATH', 68, 510);
+
+        // Feature pills
+        const pills = ['24 SYNERGY CHIPS', '12 RELICS', '8 BOSSES'];
+        pills.forEach((p, i) => {
+          const px = 68 + i * 195;
+          const py = 562;
+          ctx.save();
+          ctx.fillStyle = 'rgba(13, 19, 36, 0.9)';
+          ctx.strokeStyle = i === 1 ? '#FFD000' : i === 2 ? '#FF2A85' : '#00F0FF';
+          ctx.lineWidth = 2;
+          roundRect(ctx, px, py, 180, 44, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = '800 14px Orbitron, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p, px + 90, py + 23);
+          ctx.restore();
+        });
+
+        // Right 5x5 Grid Showcase
+        drawQuantumGrid(ctx, 725, 132, 465, true);
+      }
+
+      function renderItchCover() {
+        const cv = document.getElementById('cv-itch');
+        const ctx = cv.getContext('2d');
+        const W = 630, H = 500;
+        drawBackdrop(ctx, W, H);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.lineWidth = 3;
+        roundRect(ctx, 14, 14, W - 28, H - 28, 18);
+        ctx.stroke();
+        ctx.restore();
+
+        // Top Title
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#00F0FF';
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.7)';
+        ctx.font = '900 44px Orbitron, sans-serif';
+        ctx.fillText('NEON ENTROPY', W / 2, 74);
+
+        ctx.fillStyle = '#FF2A85';
+        ctx.shadowColor = 'rgba(255, 42, 133, 0.7)';
+        ctx.font = '900 24px Orbitron, sans-serif';
+        ctx.fillText('OVERCLOCK', W / 2, 108);
+        ctx.restore();
+
+        // Center 5x5 Board
+        drawQuantumGrid(ctx, (W - 300) / 2, 146, 300, false);
+
+        ctx.fillStyle = '#FFD000';
+        ctx.font = '800 15px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CIRCUIT SYNERGY DECKBUILDER ROGUELIKE', W / 2, 474);
+      }
+
+      function renderSquareIcon() {
+        const cv = document.getElementById('cv-icon');
+        const ctx = cv.getContext('2d');
+        const W = 512, H = 512;
+        drawBackdrop(ctx, W, H);
+
+        ctx.save();
+        ctx.strokeStyle = '#00F0FF';
+        ctx.lineWidth = 8;
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#00F0FF';
+        roundRect(ctx, 16, 16, W - 32, H - 32, 64);
+        ctx.stroke();
+        ctx.restore();
+
+        // Iconic tight 5x5 neon board
+        drawQuantumGrid(ctx, 76, 54, 360, false);
+
+        // Bold Icon Wordmark Strip
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 9, 15, 0.9)';
+        ctx.strokeStyle = '#FF2A85';
+        ctx.lineWidth = 3;
+        roundRect(ctx, 48, 412, W - 96, 64, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#00F0FF';
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#00F0FF';
+        ctx.font = '900 30px Orbitron, sans-serif';
+        ctx.fillText('NEON ENTROPY', W / 2, 445);
+        ctx.restore();
+      }
+
+      function downloadCanvas(id, filename) {
+        const cv = document.getElementById(id);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = cv.toDataURL('image/png');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      async function renderAll() {
+        await document.fonts.ready;
+        renderLandscape16x9();
+        renderItchCover();
+        renderSquareIcon();
+      }
+
+      document.querySelectorAll('[data-dl]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          downloadCanvas(btn.dataset.dl, btn.dataset.name);
+        });
+      });
+
+      document.getElementById('btn-download-all').addEventListener('click', () => {
+        downloadCanvas('cv-16x9', 'cover-16x9.png');
+        setTimeout(() => downloadCanvas('cv-itch', 'itch-cover.png'), 250);
+        setTimeout(() => downloadCanvas('cv-icon', 'icon-square.png'), 500);
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>

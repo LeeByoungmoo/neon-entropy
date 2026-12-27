@@ -26,7 +26,11 @@ import {
   SUPERCONDUCTOR_STEP_BONUS,
 } from '../src/engine/gridEngine';
 import { getDailySeed } from '../src/engine/rng';
-import { getPurgeCost, getUpgradeCost } from '../src/engine/shopEngine';
+import {
+  getPurgeCost,
+  getUpgradeCost,
+  SPONSORED_SHOP_CREDIT_BONUS,
+} from '../src/engine/shopEngine';
 import {
   ChipId,
   ChipLevel,
@@ -698,6 +702,77 @@ assert.equal(migState.activeContractId, null);
 assert.deepEqual(migState.shop?.relicOffers, []);
 assert.equal(migState.ante, 3);
 assert.equal(migState.credits, 18);
+assert.equal(migState.reviveUsedInRun, false);
+assert.equal(migState.shop?.adBoostUsed, false);
 
 console.log('[PASS] Test 9 (localStorage v3 Round-Trip & v2->v3 Migration): OK');
-console.log('\nALL PHASE 3 (v1.0) SMOKE TESTS PASSED SUCCESSFULLY.');
+
+// =========================================================================
+// Test 10: v1.1 Monetization Engine (Emergency Revive & Sponsored Shop Boost)
+// =========================================================================
+// 10.1 Emergency Revive: once-per-run guard, restores 1 charge, preserves board & score
+const revEngine = new GameStateEngine(9100);
+revEngine.getState().boardChips = [chip('stay1', 'SPARK_GEN', 2, 1)];
+revEngine.getState().sectorScore = 100;
+revEngine.getState().chargesLeft = 0;
+revEngine.getState().phase = 'GAME_OVER';
+revEngine.getState().hand = [];
+
+assert.equal(revEngine.canUseEmergencyRevive(), true);
+assert.equal(revEngine.grantEmergencyRevive(), true, 'First Emergency Revive must succeed');
+assert.equal(revEngine.getState().phase, 'PLANNING');
+assert.equal(revEngine.getState().chargesLeft, 1);
+assert.equal(revEngine.getState().reviveUsedInRun, true);
+assert.equal(revEngine.getState().sectorScore, 100, 'Revive must preserve sectorScore');
+assert.equal(revEngine.getState().boardChips.length, 1, 'Revive must preserve boardChips');
+assert.ok(revEngine.getState().hand.length > 0, 'Revive must draw hand if empty');
+
+// Second revive attempt in same run must be rejected even if GAME_OVER again
+revEngine.getState().chargesLeft = 0;
+revEngine.getState().phase = 'GAME_OVER';
+assert.equal(revEngine.canUseEmergencyRevive(), false);
+assert.equal(revEngine.grantEmergencyRevive(), false, 'Second revive in same run must fail');
+
+// 10.2 Sponsored Shop Boost: once-per-shop guard, +3 credits, free reroll without escalating rerollCost
+const boostEngine = new GameStateEngine(9200);
+boostEngine.getState().phase = 'SECTOR_CLEARED';
+boostEngine.openShop();
+assert.equal(boostEngine.canUseSponsoredShopBoost(), true);
+const creditsBefore = boostEngine.getState().credits;
+const rerollCostBefore = boostEngine.getState().shop!.rerollCost;
+const oldOfferIds = boostEngine.getState().shop!.offers.map((o) => o.offerId);
+
+const boostRes1 = boostEngine.applySponsoredShopBoost();
+assert.equal(boostRes1.ok, true, 'First Sponsored Shop Boost must succeed');
+assert.equal(boostEngine.getState().shop!.adBoostUsed, true);
+assert.equal(
+  boostEngine.getState().credits,
+  creditsBefore + SPONSORED_SHOP_CREDIT_BONUS,
+  'Sponsored Shop Boost grants +3 credits'
+);
+assert.equal(
+  boostEngine.getState().shop!.rerollCost,
+  rerollCostBefore,
+  'Sponsored Shop Boost must NOT escalate rerollCost'
+);
+const newOfferIds = boostEngine.getState().shop!.offers.map((o) => o.offerId);
+assert.notDeepEqual(newOfferIds, oldOfferIds, 'Sponsored Shop Boost must refresh shop offers');
+
+// Second boost in same shop visit must fail
+assert.equal(boostEngine.canUseSponsoredShopBoost(), false);
+const boostRes2 = boostEngine.applySponsoredShopBoost();
+assert.equal(boostRes2.ok, false);
+assert.equal(boostRes2.reason, 'AD_BOOST_ALREADY_USED');
+
+// 10.3 v3 Round-trip preserves both reviveUsedInRun & adBoostUsed
+boostEngine.getState().reviveUsedInRun = true;
+const expMon = boostEngine.exportRunState();
+const impMon = new GameStateEngine(1);
+assert.equal(impMon.importRunState(JSON.parse(JSON.stringify(expMon))), true);
+assert.equal(impMon.getState().reviveUsedInRun, true);
+assert.equal(impMon.getState().shop?.adBoostUsed, true);
+
+console.log(
+  '[PASS] Test 10 (v1.1 Monetization: Emergency Revive, Sponsored Shop Boost & v3 Persist): OK'
+);
+console.log('\nALL v1.1.0 SMOKE TESTS PASSED SUCCESSFULLY.');

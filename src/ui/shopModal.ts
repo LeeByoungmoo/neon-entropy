@@ -9,6 +9,7 @@ import { MAX_RELICS, RELIC_DEFS } from '../data/relics';
 import { calculateInterest, getNextSectorCoords } from '../engine/gameState';
 import { getUpgradeCost, MIN_DECK_SIZE } from '../engine/shopEngine';
 import { DeckCard, Lang, RunState } from '../engine/types';
+import { portalAdapter } from '../platform/portalAdapter';
 
 export type ShopSubView = 'STOCK' | 'UPGRADE' | 'PURGE';
 
@@ -16,6 +17,7 @@ export interface ShopModalCallbacks {
   onBuyOffer: (offerId: string) => void;
   onBuyRelic: (offerId: string) => void;
   onReroll: () => void;
+  onSponsoredBoost: () => void;
   onUpgradeChip: (deckId: string) => void;
   onPurgeChip: (deckId: string) => void;
   onNextSector: () => void;
@@ -145,6 +147,19 @@ export class ShopModalController {
                   }>
                     ${rerollLabel}
                   </button>
+                  ${
+                    portalAdapter.supportsAds
+                      ? `<button type="button" class="ne-shop-btn ne-btn-ad-boost" id="ne-shop-ad-boost" ${
+                          shop.adBoostUsed ? 'disabled' : ''
+                        }>
+                           ${
+                             shop.adBoostUsed
+                               ? `✓ ${dict.adBoostClaimed}`
+                               : `▶ ${dict.watchAdShopBoostBtn}`
+                           }
+                         </button>`
+                      : ''
+                  }
                   <button type="button" class="ne-shop-btn ne-shop-btn-upgrade" id="ne-shop-open-upgrade">
                     ${upgradeLabel}
                   </button>
@@ -182,6 +197,9 @@ export class ShopModalController {
     this.shopOverlayEl
       .querySelector<HTMLButtonElement>('#ne-shop-reroll')
       ?.addEventListener('click', () => this.cb.onReroll());
+    this.shopOverlayEl
+      .querySelector<HTMLButtonElement>('#ne-shop-ad-boost')
+      ?.addEventListener('click', () => this.cb.onSponsoredBoost());
     this.shopOverlayEl
       .querySelector<HTMLButtonElement>('#ne-shop-open-upgrade')
       ?.addEventListener('click', () => {

@@ -13,6 +13,7 @@ import { ALL_RELIC_IDS, MAX_RELICS } from '../data/relics';
 import { canPlaceChip, simulateExecution } from './gridEngine';
 import { createRng, getDailySeed, SeededRng } from './rng';
 import {
+  applySponsoredBoost,
   buyRelicOffer,
   buyShopOffer,
   createShopState,
@@ -219,10 +220,12 @@ export class GameStateEngine {
             relicOffers: Array.isArray(cloned.shop.relicOffers)
               ? cloned.shop.relicOffers
               : [],
+            adBoostUsed: Boolean(cloned.shop.adBoostUsed),
           }
         : null,
       executionCount: Number(cloned.executionCount) || 0,
       endlessMode: Boolean(cloned.endlessMode),
+      reviveUsedInRun: Boolean(cloned.reviveUsedInRun),
     };
 
     this.entropyTaxLedger.clear();
@@ -316,6 +319,7 @@ export class GameStateEngine {
       shop: null,
       executionCount: 0,
       endlessMode: false,
+      reviveUsedInRun: false,
     };
 
     this.state = state;
@@ -862,6 +866,44 @@ export class GameStateEngine {
 
   public purgeDeckChip(deckId: string): ShopActionResult {
     const res = purgeOwnedChip(this.state, deckId);
+    this.state.rngState = this.rng.getState();
+    return res;
+  }
+
+  public canUseEmergencyRevive(): boolean {
+    return this.state.phase === 'GAME_OVER' && !this.state.reviveUsedInRun;
+  }
+
+  /**
+   * Rewarded Ad Emergency Overclock Revive (once per Run):
+   * Restores 1 Charge, resets phase to PLANNING, preserves board & sector score,
+   * and ensures the player has a full hand.
+   */
+  public grantEmergencyRevive(): boolean {
+    if (!this.canUseEmergencyRevive()) return false;
+    this.state.reviveUsedInRun = true;
+    this.state.chargesLeft = 1;
+    this.state.placementsLeft = this.state.maxPlacementsPerCharge;
+    this.state.placedThisChargeIds = [];
+    this.state.phase = 'PLANNING';
+    this.entropyTaxLedger.clear();
+    this.drawUpToHandSize(this.state);
+    this.state.rngState = this.rng.getState();
+    return true;
+  }
+
+  public canUseSponsoredShopBoost(): boolean {
+    return (
+      this.state.phase === 'SHOP' &&
+      this.state.shop !== null &&
+      !this.state.shop.adBoostUsed
+    );
+  }
+
+  public applySponsoredShopBoost(): ShopActionResult {
+    const res = applySponsoredBoost(this.state, this.rng, () =>
+      this.nextId('offer')
+    );
     this.state.rngState = this.rng.getState();
     return res;
   }

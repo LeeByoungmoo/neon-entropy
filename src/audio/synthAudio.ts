@@ -7,8 +7,30 @@ const PENTATONIC_HZ = [
 export class SynthAudio {
   private ctx: AudioContext | null = null;
   public muted = false;
+  private forceMuteReasons = new Set<'ad' | 'visibility'>();
+
+  public get isEffectivelyMuted(): boolean {
+    return this.muted || this.forceMuteReasons.size > 0;
+  }
+
+  public setForceMuted(reason: 'ad' | 'visibility', forced: boolean): void {
+    if (forced) {
+      this.forceMuteReasons.add(reason);
+    } else {
+      this.forceMuteReasons.delete(reason);
+    }
+    if (!this.ctx) return;
+    if (this.isEffectivelyMuted) {
+      if (this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
+  }
 
   public unlock(): void {
+    if (this.isEffectivelyMuted) return;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -19,12 +41,12 @@ export class SynthAudio {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
   }
 
   public playUiClick(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -41,7 +63,7 @@ export class SynthAudio {
   }
 
   public playPlace(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -58,7 +80,7 @@ export class SynthAudio {
   }
 
   public playRotate(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -75,7 +97,7 @@ export class SynthAudio {
   }
 
   public playUndo(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -92,7 +114,7 @@ export class SynthAudio {
   }
 
   public playError(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -109,7 +131,7 @@ export class SynthAudio {
   }
 
   public playExecuteStart(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -126,7 +148,7 @@ export class SynthAudio {
   }
 
   public playCoin(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -150,7 +172,7 @@ export class SynthAudio {
   }
 
   public playReroll(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -170,7 +192,7 @@ export class SynthAudio {
   }
 
   public playUpgrade(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -191,7 +213,7 @@ export class SynthAudio {
   }
 
   public playPurge(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -211,7 +233,7 @@ export class SynthAudio {
    * Low menacing Boss Firewall warning siren (2-pulse Cyber-Noir alarm)
    */
   public playBossWarning(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -236,7 +258,7 @@ export class SynthAudio {
    * Radiant Quantum Relic unlock chord
    */
   public playRelicUnlock(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -261,7 +283,7 @@ export class SynthAudio {
    * Sharp Corrupted Contract glitch sweep
    */
   public playContractAccept(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -281,7 +303,7 @@ export class SynthAudio {
   }
 
   public playComboStep(comboIndex: number, isHeavy: boolean): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -303,7 +325,7 @@ export class SynthAudio {
   }
 
   public playShatter(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -325,7 +347,7 @@ export class SynthAudio {
   }
 
   public playSubBass(startHz = 110, duration = 0.35): void {
-    if (this.muted || !this.ctx) return;
+    if (this.isEffectivelyMuted || !this.ctx) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -340,7 +362,7 @@ export class SynthAudio {
   }
 
   public playQuotaClear(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -362,7 +384,7 @@ export class SynthAudio {
   }
 
   public playVictoryFanfare(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -384,7 +406,7 @@ export class SynthAudio {
   }
 
   public playDefeat(): void {
-    if (this.muted) return;
+    if (this.isEffectivelyMuted) return;
     this.unlock();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -402,5 +424,30 @@ export class SynthAudio {
       osc.start(start);
       osc.stop(start + 0.3);
     });
+  }
+
+  /**
+   * High-energy Emergency Overclock Revive surge chord
+   */
+  public playRevive(): void {
+    if (this.isEffectivelyMuted) return;
+    this.unlock();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = [293.66, 440.0, 587.33, 880.0, 1174.66];
+    notes.forEach((hz, idx) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+      const start = now + idx * 0.05;
+      osc.frequency.setValueAtTime(hz, start);
+      gain.gain.setValueAtTime(0.11, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.38);
+    });
+    this.playSubBass(135, 0.42);
   }
 }

@@ -79,6 +79,7 @@ export class CanvasRenderer {
   private cellSize = 80;
 
   private rafId: number | null = null;
+  private paused = false;
   private lastTime = 0;
   private elapsedTime = 0;
   private shakeIntensity = 0;
@@ -115,10 +116,23 @@ export class CanvasRenderer {
     this.highBloom = enabled;
   }
 
+  public setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.stop();
+    } else {
+      this.start();
+    }
+  }
+
   public start(): void {
-    if (this.rafId !== null) return;
+    if (this.rafId !== null || this.paused) return;
     this.lastTime = performance.now();
     const tick = (now: number) => {
+      if (this.paused) {
+        this.rafId = null;
+        return;
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
       this.lastTime = now;
       this.update(rawDt);
@@ -201,6 +215,17 @@ export class CanvasRenderer {
     const pos = this.cellCenter(x, y);
     this.particles.spawnShockwave(pos.x, pos.y, '#FF3B30', this.cellSize * 0.45, 2.5);
     this.addShake(4.5);
+  }
+
+  public triggerReviveJuice(): void {
+    const corePos = this.cellCenter(CORE_POS.x, CORE_POS.y);
+    this.corePulseGlow = 1.4;
+    this.particles.spawnSparks(corePos.x, corePos.y, '#FFD000', 30, 1.35);
+    this.particles.spawnSparks(corePos.x, corePos.y, '#00F0FF', 22, 1.2);
+    this.particles.spawnShockwave(corePos.x, corePos.y, '#FFD000', this.boardSize * 0.55, 4);
+    this.particles.spawnShockwave(corePos.x, corePos.y, '#00F0FF', this.boardSize * 0.4, 3);
+    this.triggerChromaticFlash(1.1);
+    this.addShake(11);
   }
 
   public addShake(amount: number): void {

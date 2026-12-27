@@ -233,6 +233,7 @@ export interface ShopState {
   upgradeCostMk2: number;
   upgradeCostMk3: number;
   purgeCost: number;
+  adBoostUsed: boolean;
 }
 
 export type RunPhase =
@@ -293,6 +294,7 @@ export interface RunState {
   shop: ShopState | null;
   executionCount: number;
   endlessMode: boolean;
+  reviveUsedInRun: boolean;
 }
 
 export interface SavedMeta {
