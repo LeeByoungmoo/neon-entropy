@@ -3,7 +3,9 @@
 ## 1. Completed Release & Date
 - **Release Version:** `v1.0.0` (Phase 3 — Global Launch Release, `03_PHASE3_SPEC.md`)
 - **Completion Date:** 2026-12-27
-- **Status:** **v1.0 LAUNCH READY** (All specs implemented, compiled cleanly, 9/9 automated smoke suites passing)
+- **Status:** **v1.0 LIVE ON GITHUB PAGES** (Deployed & HTTP 200 Verified)
+- **Live Game URL:** https://leebyoungmoo.github.io/neon-entropy/
+- **GitHub Repository:** https://github.com/LeeByoungmoo/neon-entropy
 
 ---
 
@@ -115,8 +117,10 @@ ALL PHASE 3 (v1.0) SMOKE TESTS PASSED SUCCESSFULLY.
 
 ---
 
-## 6. Launch & Deployment Readiness
-- **Status:** **v1.0 LAUNCH READY**
-- **GitHub Pages:** `.github/workflows/deploy.yml` configured to build and publish `dist/` with relative `./assets/` paths.
+## 6. Launch & Deployment Status
+- **Status:** **v1.0 LIVE & VERIFIED**
+- **Live URL:** https://leebyoungmoo.github.io/neon-entropy/ (HTTP `200 OK` verified on HTML, JS `assets/index-DONIOb4L.js`, and CSS `assets/index-CMK4HqOg.css`)
+- **GitHub Repository:** https://github.com/LeeByoungmoo/neon-entropy (`main` branch, Public)
+- **GitHub Pages:** Enabled with `build_type: workflow` (`https_enforced: true`); initial deployment workflow (`#52075340267`) succeeded (`build` 14s + `deploy` 10s, `completed / success`) via `.github/workflows/deploy.yml`.
 - **itch.io Web Release:** Zip the contents of `dist/` directly and upload as an HTML5 embed (`index.html` uses relative paths cleanly).
 - **Poki / CrazyGames Submission:** Implement `PortalAdapter` in `src/platform/portalAdapter.ts` using the target portal's JS SDK; all lifecycle calls (`onGameplayStart`, `onGameplayStop`, `onHappyTime`) are already wired in `src/main.ts`.
