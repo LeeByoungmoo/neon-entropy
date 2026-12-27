@@ -68,6 +68,7 @@ export default defineConfig(({ mode }) => {
     plugins: [portalSdkInjectPlugin(target)],
     build: {
       outDir: 'dist',
+      assetsDir: target === 'crazygames' ? '' : 'assets',
       sourcemap: false,
     },
   };

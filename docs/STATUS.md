@@ -33,13 +33,25 @@ NEON_ENTROPY/
 │   ├── buildTarget.mjs             # Cross-platform VITE_TARGET build & release orchestrator
 │   ├── packageRelease.mjs          # Zero-dependency pure-Node RFC-1951 ZIP packager (POSIX paths, index.html at root)
 │   ├── marketing-kit.html          # One-click Cyber-Noir PNG Cover Art Generator (1280x720, 630x500, 512x512)
+│   ├── promo-recorder.html         # One-click 14.2s 1280x720 VP9 WebM Gameplay Highlight Recorder (uses real engine)
 │   ├── runSmoke.mjs                # Zero-extra-dependency esbuild smoke runner
 │   └── smokeTest.ts                # Full v1.1.0 automated suite (10/10 suites incl. Revive, Sponsored Boost & v3 persistence)
 ├── dist/                           # Restored default `standalone` production bundle (zero portal SDK tags)
-├── release/                        # Git-ignored portal upload ZIP packages (~51 KB each!)
+├── release/                        # Git-ignored portal upload packages, media assets & store copy
 │   ├── neon-entropy-itch.zip       # 51.72 KB (itch.io HTML5)
-│   ├── neon-entropy-crazygames.zip # 51.32 KB (CrazyGames SDK v3, zero external links)
-│   └── neon-entropy-poki.zip       # 51.09 KB (Poki SDK v2, zero external links)
+│   ├── neon-entropy-crazygames.zip # 51.28 KB (CrazyGames SDK v3 flat build, zero external links)
+│   ├── crazygames-files/           # Unzipped flat root files (index.html, index-*.js, index-*.css) for CrazyGames HTML5 uploader
+│   ├── neon-entropy-poki.zip       # 51.09 KB (Poki SDK v2, zero external links)
+│   ├── STORE_COPY.txt              # Portal-safe English listing copy, tags & embed settings (1-min manual upload ready)
+│   ├── REDDIT_POST.txt             # Ready-to-post Reddit r/WebGames & X viral launch draft
+│   └── assets/
+│       ├── cover-16x9.png          # 1280x720 (1,016.57 KB) — CrazyGames/Poki landscape cover & banner
+│       ├── itch-cover.png          # 630x500 (384.16 KB) — itch.io store cover
+│       ├── icon-square.png         # 512x512 (276.78 KB) — Square store/portal icon
+│       ├── ss1-live-preview.png    # 1024x576 (259.95 KB) — Live Neon Trajectory Preview + EST. PATH badge
+│       ├── ss2-combo-execute.png   # 1024x576 (240.90 KB) — Mid-execution laser cascade & combo popups
+│       ├── ss3-black-market.png    # 1024x576 (193.30 KB) — Black Market Terminal (4 chips + 2 Relics)
+│       └── promo-gameplay.webm     # 1280x720 14.2s VP9 WebM (4,406.93 KB) — 56-hit 1.52e12 Overclock highlight reel
 └── src/
     ├── main.ts                     # App bootstrap, Ad Safety Lock, visibilitychange auto-mute, 90s interstitial cooldown, Rewarded Ad handlers
     ├── vite-env.d.ts               # Vite client & compile-time target flag declarations
@@ -127,11 +139,19 @@ ALL v1.1.0 SMOKE TESTS PASSED SUCCESSFULLY.
 
 ---
 
-## 5. Known Edge Cases & Operational Notes
-1. **Google Drive Virtual FS (`H:\`) & `npm install`:** No new npm dependencies were added in v1.1.0; all ZIP packaging, cover generation, and multi-target orchestration run on Node.js built-ins.
-2. **Portal Submission Checklist:**
-   - Upload `release/neon-entropy-itch.zip` directly to itch.io (embed viewport `1280×720` or fullscreen responsive).
-   - Upload `release/neon-entropy-crazygames.zip` to CrazyGames Developer Portal (SDK v3 pre-wired; zero outbound links).
-   - Upload `release/neon-entropy-poki.zip` to Poki for Developers (SDK v2 pre-wired; zero outbound links).
-   - Open `npm run marketing` (`scripts/marketing-kit.html`) to export all 3 Cyber-Noir PNG cover images (`cover-16x9.png`, `itch-cover.png`, `icon-square.png`).
-3. **GitHub Pages Sync:** Local `dist/` has been restored to `standalone`; push the v1.1.0 commit to `origin main` whenever ready to update the live GitHub Pages deployment.
+## 5. Portal Launch Status & Operational Notes
+| Platform | Status | URL / Notes |
+| :--- | :--- | :--- |
+| **GitHub Pages (v1.1.0)** | **LIVE (HTTP 200)** | https://leebyoungmoo.github.io/neon-entropy/ (Commit `3ad8d84`, Actions `#52108493240` succeeded; `?testAds=1` live QA active) |
+| **itch.io** | **DEFERRED (Cloudflare Turnstile)** | Automated browser hit Cloudflare Turnstile verification loop on `itch.io/login`; deferred per instructions. Ready for 1-minute upload in regular Chrome using `release/neon-entropy-itch.zip`, `release/assets/itch-cover.png`, `ss1~ss3`, and `release/STORE_COPY.txt` (then connect PayPal/Stripe at https://itch.io/user/settings/seller). |
+| **CrazyGames Developer Portal** | **DRAFT SAVED · STEP 1 & 2 DONE (Reopens 2027-01-10)** | **Draft URL:** https://developer.crazygames.com/games/5ee9811b-845d-463f-96de-1e7074389e0a<br>**QA Preview URL:** https://www.crazygames.com/preview/5ee9811b-845d-463f-96de-1e7074389e0a?gameBuildId=390183f6-584e-4197-98ed-bfd26e431c30&qaTool=true&role=developer<br>- **Step 1 (Upload):** Passed! 3 flat HTML5 files (`index.html`, `index-Bs-ig5Bt.css`, `index-XIafuon8.js`, total `0.2 MB` < 50 MB limit), Mobile (`BOTH`), `LocalStorage` save.<br>- **Step 2 (QA Preview):** Booted cleanly inside `games.crazygames.com` gameframe with **0 game-originated console errors**.<br>- **Step 3 (Details & Media) / Step 4 (Submit):** Portal holiday freeze (`21 Dec – 10 Jan`, `submissionBlocked=true`) temporarily hides Step 3 until **2027-01-10**. `[Submit for Review]` was **NOT** clicked. |
+| **Poki** | **PACKAGE READY** | `release/neon-entropy-poki.zip` (`51.09 KB`, SDK v2 pre-wired, 0 external link leaks) + `release/assets/cover-16x9.png` & `icon-square.png` ready. |
+| **Promo & Viral Kit** | **READY** | `release/assets/promo-gameplay.webm` (14.2s 1280×720 VP9, 56 HITS → `1.52e12` output, 4.41 MB) & `release/REDDIT_POST.txt` generated and verified. |
+
+1. **CrazyGames Flat HTML5 Upload Discovery:** CrazyGames' HTML5 uploader rejects `.zip` archives and expects flat/unpacked files with root `index.html`. `vite.config.ts` now sets `assetsDir: ''` for `VITE_TARGET=crazygames` and exports unpacked root files to `release/crazygames-files/`.
+2. **Google Drive Virtual FS (`H:\`) & `npm install`:** No new npm dependencies were added in v1.1.0; all ZIP packaging, cover generation, and 14s video recording run natively without external packages.
+3. **Portal Submission Files Ready in `release/`:**
+   - `release/STORE_COPY.txt` — Copy-paste English listing text, tags, and embed config (zero external URLs for CrazyGames/Poki).
+   - `release/REDDIT_POST.txt` — Ready-to-post r/WebGames & X viral post draft.
+   - `release/crazygames-files/` — Unpacked flat HTML5 build for CrazyGames direct file upload.
+   - `release/assets/` — 3 store covers (`cover-16x9.png`, `itch-cover.png`, `icon-square.png`), 3 gameplay screenshots (`ss1~ss3`), and `promo-gameplay.webm`.
